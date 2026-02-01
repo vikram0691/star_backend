@@ -16,6 +16,8 @@ from star_backend.data import (
 )
 from star_backend.schemas.observations import TrainingObservation
 from star_backend.exceptions import DataValidationError
+from star_backend.models.base import ModelRegistry
+import star_backend.models.ml
 
 
 logger = structlog.get_logger()
@@ -114,18 +116,18 @@ def run_training_pipeline(
             "case_count": "y",
         }
     )
+    nixtla_df["ds"] = pd.to_datetime(nixtla_df["ds"])
     nixtla_df["unique_id"] = "bilaspur_HP"
 
-    # # Engine resolution via registry
-    # engine_cls = ModelRegistry.get_model(config.model_type)
-    # engine = engine_cls(config)
+    # Engine resolution via registry
+    engine_cls = ModelRegistry.get_model(config.model_type)
+    engine = engine_cls(config)
 
-    # engine.fit(nixtla_df)
+    engine.fit(nixtla_df)
 
-    # logger.info("model_training_complete")
+    logger.info("model_training_complete")
 
-    # return engine
-    return nixtla_df  # Placeholder since model training is not implemented
+    return engine
 
 
 
@@ -148,18 +150,21 @@ def process_forecast(
     gold_path = output_dir / "gold_dataset.csv"
     gold_df.to_csv(gold_path, index=False)
 
-    engine = run_training_pipeline(gold_df, config)
-    engine.to_csv(output_dir / "nixtla_ready_dataset.csv", index=False)
+    engine = run_training_pipeline(
+        gold_df=gold_df,
+        config=config,
+    )
     
     logger.info(
         "forecast_pipeline_complete",
+        model=config.model_type,
         gold_rows=len(gold_df),
         output=str(gold_path),
     )
 
     return {
         "status": "success",
+        "model": config.model_type,
         "gold_dataset": str(gold_path),
         "rows": len(gold_df),
-        "model_type": config.model_type,
     }
