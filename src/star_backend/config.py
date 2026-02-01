@@ -52,9 +52,6 @@ class ForecastConfig(BaseModel):
 
     # ---- Tuning ----
     tuning: TuningConfig = Field(default_factory=TuningConfig)
-
-class Config:
-        env_prefix = "ST_" # Looks for ST_MODEL_TYPE in .env
         
 class Settings(BaseSettings):
     app_name: str = "Star Backend"
@@ -70,7 +67,7 @@ class Settings(BaseSettings):
     output_dir: Path = Path("data/processed/")
     
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", env_prefix="ST_")
 
 @lru_cache()
 def get_settings() -> Settings:

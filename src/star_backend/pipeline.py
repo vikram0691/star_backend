@@ -17,7 +17,9 @@ from star_backend.data import (
 from star_backend.schemas.observations import TrainingObservation
 from star_backend.exceptions import DataValidationError
 from star_backend.models.base import ModelRegistry
+from star_backend.config import ForecastConfig
 import star_backend.models.ml
+import star_backend.models.statistical
 
 
 logger = structlog.get_logger()
@@ -97,7 +99,7 @@ def build_gold_dataset(
 
 def run_training_pipeline(
     gold_df: pd.DataFrame,
-    config,
+    config: ForecastConfig,
 ):
     """
     Trains the selected forecasting model.
@@ -135,7 +137,7 @@ def process_forecast(
     clinical_path: Path,    
     weather_path: Path,
     output_dir: Path,
-    config,
+    config: ForecastConfig,
 ) -> Dict[str, Any]:
     """
     High-level orchestration used by CLI and API.
