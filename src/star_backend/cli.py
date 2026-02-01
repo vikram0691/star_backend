@@ -1,3 +1,4 @@
+# src/star_backend/cli.py
 import typer
 import structlog
 import json

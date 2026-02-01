@@ -1,3 +1,4 @@
+# src/star_backend/pipeline.py
 from pathlib import Path
 from typing import Dict, Any
 
