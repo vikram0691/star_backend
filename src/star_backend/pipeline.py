@@ -20,7 +20,7 @@ from star_backend.models.base import ModelRegistry
 from star_backend.config import ForecastConfig
 import star_backend.models.ml
 import star_backend.models.statistical
-
+from star_backend.evaluation import evaluate_models
 
 logger = structlog.get_logger()
 
@@ -121,16 +121,31 @@ def run_training_pipeline(
     nixtla_df["ds"] = pd.to_datetime(nixtla_df["ds"])
     nixtla_df["unique_id"] = "bilaspur_HP"
 
-    # Engine resolution via registry
-    engine_cls = ModelRegistry.get_model(config.model_type)
-    engine = engine_cls(config)
+    # ---- Model Evaluation (CV + Tuning + Selection) ----
+    champion, eval_summary = evaluate_models(
+        nixtla_df=nixtla_df,
+        config=config,
+    )
+
+    logger.info(
+        "champion_selected",
+        champion=champion,
+        scores=eval_summary["scores"],
+    )
+
+    # ---- Final Training on Full Data ----
+    engine_cls = ModelRegistry.get_model(champion)
+
+    if champion == "lightgbm":
+        engine = engine_cls(config, eval_summary["best_params"])
+    else:
+        engine = engine_cls(config)
 
     engine.fit(nixtla_df)
 
-    logger.info("model_training_complete")
+    logger.info("model_training_complete", champion=champion)
 
-    return engine
-
+    return engine, eval_summary
 
 
 def process_forecast(
@@ -152,21 +167,23 @@ def process_forecast(
     gold_path = output_dir / "gold_dataset.csv"
     gold_df.to_csv(gold_path, index=False)
 
-    engine = run_training_pipeline(
+    # ---- Train & Select Model ----
+    engine, eval_summary = run_training_pipeline(
         gold_df=gold_df,
         config=config,
     )
-    
+
     logger.info(
         "forecast_pipeline_complete",
-        model=config.model_type,
+        model=eval_summary["best_model"],
         gold_rows=len(gold_df),
         output=str(gold_path),
     )
 
     return {
         "status": "success",
-        "model": config.model_type,
+        "champion_model": eval_summary["best_model"],
+        "evaluation": eval_summary,
         "gold_dataset": str(gold_path),
         "rows": len(gold_df),
     }

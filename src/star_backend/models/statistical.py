@@ -2,6 +2,7 @@ import pandas as pd
 import structlog
 from typing import Optional
 
+from sklearn.metrics import root_mean_squared_error, mean_absolute_error, r2_score
 from statsforecast import StatsForecast
 from statsforecast.models import SeasonalNaive, AutoETS, AutoARIMA
 
@@ -84,6 +85,7 @@ class StatisticalEngine(Forecaster):
             return self.sf.forecast(
                 df=self._train_df,
                 h=horizon,
+                X_df = X_df
             )
 
         except Exception as e:
@@ -94,3 +96,18 @@ class StatisticalEngine(Forecaster):
             raise InferenceError(
                 f"Statistical forecast failed: {e}"
             ) from e
+
+    def cross_validate(self, df: pd.DataFrame, horizon: int, n_windows: int) -> dict[str, float]:
+        cv_res = self.sf.cross_validation(
+            df=df, h=horizon, n_windows=n_windows, step_size=horizon
+        )
+        
+        model_cols = [c for c in cv_res.columns if c not in ['unique_id', 'ds', 'y', 'cutoff']]
+        y_true = cv_res["y"].astype(float)
+        y_pred = cv_res[model_cols].mean(axis=1).astype(float)
+        
+        return {
+            "rmse": float(root_mean_squared_error(y_true, y_pred)),
+            "mae": float(mean_absolute_error(y_true, y_pred)),
+            "r2": float(r2_score(y_true, y_pred))
+        }

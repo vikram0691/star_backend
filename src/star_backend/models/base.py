@@ -40,8 +40,15 @@ class Forecaster(Protocol):
             Forecasts with at least ['unique_id', 'ds'] and model columns.
         """
         ...
-
-
+    
+    def cross_validate(
+            self, 
+            df: pd.DataFrame, 
+            horizon: int, 
+            n_windows: int
+        ) -> dict[str, float]:
+            """Perform rolling-window CV and return average RMSE."""
+            ...
 class ModelRegistry:
     """
     Registry for forecasting engines.

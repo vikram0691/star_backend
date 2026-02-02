@@ -25,10 +25,20 @@ class ForecastConfig(BaseModel):
         description="Forecasting engine to use",
     )
 
+    n_jobs: int = Field(
+        default=16,
+        description="Number of parallel jobs for model training",
+    )
+
     # ---- Temporal setup ----
     freq: str = "MS"
     horizon: int = 6
-
+    
+    season_length: int = Field(
+        default=12,
+        description="Seasonal periodicity (12 for monthly epidemiological data)"
+    ) 
+    
     # ---- Feature design ----
     lags: List[int] = Field(default_factory=lambda: [1, 2, 3, 12])
 

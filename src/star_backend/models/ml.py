@@ -7,13 +7,14 @@ from typing import Optional
 
 from mlforecast import MLForecast
 from sklearn.preprocessing import FunctionTransformer
+from sklearn.metrics import root_mean_squared_error, mean_absolute_error, r2_score
 from mlforecast.target_transforms import GlobalSklearnTransformer
 
 from lightgbm import LGBMRegressor
 
-from .base import Forecaster, ModelRegistry
-from ..features import build_lag_transforms
-from ..exceptions import ModelTrainingError, InferenceError
+from star_backend.models.base import Forecaster, ModelRegistry
+from star_backend.features import build_lag_transforms
+from star_backend.exceptions import ModelTrainingError, InferenceError
 
 logger = structlog.get_logger()
 
@@ -40,6 +41,16 @@ class MLEngine(Forecaster):
         self.params = best_params or config.lgbm_params
         self.mlf: Optional[MLForecast] = None
 
+    def _init_mlf(self):
+        """Internal helper to ensure MLForecast is initialized."""
+        return MLForecast(
+            models=[LGBMRegressor(**self.params)],
+            freq=self.config.freq,
+            lags=self.config.lags,
+            lag_transforms=build_lag_transforms(self.config.lag_transforms),
+            target_transforms=[GlobalSklearnTransformer(_log1p_transformer)],
+        )
+
     def fit(self, df: pd.DataFrame) -> None:
         """
         Train the ML forecasting model.
@@ -58,19 +69,8 @@ class MLEngine(Forecaster):
                 params=self.params,
             )
 
-            self.mlf = MLForecast(
-                models=[LGBMRegressor(**self.params)],
-                freq=self.config.freq,
-                lags=self.config.lags,
-                lag_transforms=build_lag_transforms(
-                    self.config.lag_transforms
-                ),
-                target_transforms=[
-                    GlobalSklearnTransformer(_log1p_transformer)
-                ],  # critical for outbreak stability
-            )
-
-            self.mlf.fit(
+            self.mlf = self._init_mlf()
+            self.mlf.fit( 
                 df,
                 id_col="unique_id",
                 time_col="ds",
@@ -102,17 +102,23 @@ class MLEngine(Forecaster):
             raise InferenceError(
                 "Model must be fitted before calling predict()."
             )
-
-        if X_df is not None:
-            if len(X_df) != horizon:
-                raise ValueError(
-                    f"X_df length ({len(X_df)}) "
-                    f"does not match horizon ({horizon})."
-                )
-
-            if "unique_id" not in X_df.columns:
-                X_df = X_df.assign(
-                    unique_id=self.config.series_id
-                )
-
+        
         return self.mlf.predict(h=horizon, X_df=X_df)
+
+    def cross_validate(self, df: pd.DataFrame, horizon: int, n_windows: int) -> dict[str, float]:
+        mlf_cv = self._init_mlf()
+        cv_res = mlf_cv.cross_validation(
+            df=df, h=horizon, n_windows=n_windows,
+            step_size=horizon, id_col="unique_id",
+            time_col="ds", target_col="y",
+            static_features=[]
+        )
+        
+        y_true = cv_res["y"].astype(float)
+        y_pred = cv_res["LGBMRegressor"].astype(float)
+        
+        return {
+            "rmse": float(root_mean_squared_error(y_true, y_pred)),
+            "mae": float(mean_absolute_error(y_true, y_pred)),
+            "r2": float(r2_score(y_true, y_pred))
+        }
