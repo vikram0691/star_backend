@@ -18,6 +18,8 @@ from star_backend.schemas.observations import TrainingObservation
 from star_backend.exceptions import DataValidationError
 from star_backend.models.base import ModelRegistry
 from star_backend.config import ForecastConfig
+from star_backend.persistance import save_champion_model
+
 import star_backend.models.ml
 import star_backend.models.statistical
 from star_backend.evaluation import evaluate_models
@@ -121,7 +123,7 @@ def run_training_pipeline(
     nixtla_df["ds"] = pd.to_datetime(nixtla_df["ds"])
     nixtla_df["unique_id"] = "bilaspur_HP"
 
-    # ---- Model Evaluation (CV + Tuning + Selection) ----
+   # ---- Model Evaluation (CV + Tuning + Selection) ----
     champion, eval_summary = evaluate_models(
         nixtla_df=nixtla_df,
         config=config,
@@ -136,16 +138,27 @@ def run_training_pipeline(
     # ---- Final Training on Full Data ----
     engine_cls = ModelRegistry.get_model(champion)
 
+    # We use 'champion_engine' consistently here
     if champion == "lightgbm":
-        engine = engine_cls(config, eval_summary["best_params"])
+        champion_engine = engine_cls(config, eval_summary["best_params"])
     else:
-        engine = engine_cls(config)
+        champion_engine = engine_cls(config)
 
-    engine.fit(nixtla_df)
+    champion_engine.fit(nixtla_df)
 
     logger.info("model_training_complete", champion=champion)
 
-    return engine, eval_summary
+    # ---- Step 3: Persistence ----
+    model_path = Path("models/champion_model.joblib")
+    
+    # FIX: Use 'champion_engine' and pull metrics from 'eval_summary'
+    save_champion_model(
+        engine=champion_engine,
+        metrics=eval_summary["scores"][champion],
+        path=model_path
+    )
+
+    return champion_engine, eval_summary
 
 
 def process_forecast(
