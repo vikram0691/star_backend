@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 
+
 class TuningConfig(BaseModel):
     """
     Configuration for hyperparameter tuning.
@@ -12,6 +13,7 @@ class TuningConfig(BaseModel):
     enabled: bool = False
     n_trials: int = 20
     cv_folds: int = 3
+
 
 class ForecastConfig(BaseModel):
     """
@@ -33,12 +35,12 @@ class ForecastConfig(BaseModel):
     # ---- Temporal setup ----
     freq: str = "MS"
     horizon: int = 6
-    
+
     season_length: int = Field(
         default=12,
-        description="Seasonal periodicity (12 for monthly epidemiological data)"
-    ) 
-    
+        description="Seasonal periodicity (12 for monthly epidemiological data)",
+    )
+
     # ---- Feature design ----
     lags: List[int] = Field(default_factory=lambda: [1, 2, 3, 12])
 
@@ -62,7 +64,8 @@ class ForecastConfig(BaseModel):
 
     # ---- Tuning ----
     tuning: TuningConfig = Field(default_factory=TuningConfig)
-        
+
+
 class Settings(BaseSettings):
     app_name: str = "Star Backend"
     environment: str = "development"
@@ -74,10 +77,15 @@ class Settings(BaseSettings):
     # data file path
     clinical_file: Path = Path("data/raw/ST_CLINICAL.xlsx")
     weather_file: Path = Path("data/raw/ST_WEATHER.xlsx")
-    output_dir: Path = Path("data/processed/")
-    
+    future_weather_file: Path = Path("data/raw/FUTURE_WEATHER_DATA.xlsx")
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", env_prefix="ST_")
+    output_dir: Path = Path("data/processed/")
+    model_file: Path = Path("model_artifacts/champion_model.joblib")
+
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", env_prefix="ST_"
+    )
+
 
 @lru_cache()
 def get_settings() -> Settings:
