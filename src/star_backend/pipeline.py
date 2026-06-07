@@ -19,6 +19,7 @@ from star_backend.exceptions import DataValidationError
 from star_backend.models.base import ModelRegistry
 from star_backend.config import ForecastConfig
 from star_backend.persistance import save_champion_model
+from star_backend.models.statistical import StatisticalEngine
 
 import star_backend.models.ml
 import star_backend.models.statistical
@@ -37,8 +38,20 @@ def validate_observations(df: pd.DataFrame) -> pd.DataFrame:
             TrainingObservation(**rec).model_dump()
             for rec in records
         ]
-        logger.info("observation_validation_success", rows=len(validated))
-        return pd.DataFrame(validated)
+
+        validated_df = pd.DataFrame(validated)
+
+        # Preserve pandas datetime dtype after Pydantic validation
+        validated_df["time_stamp"] = pd.to_datetime(
+            validated_df["time_stamp"]
+        )
+
+        logger.info(
+            "observation_validation_success",
+            rows=len(validated_df)
+        )
+
+        return validated_df
 
     except Exception as e:
         logger.error("observation_validation_failed", error=str(e))
@@ -84,9 +97,9 @@ def build_gold_dataset(
     )
 
     # Domain flags (still reality, not modeling tricks)
-    gold_df["is_outbreak_2019"] = (
-        gold_df["time_stamp"].dt.year == 2019
-    )
+    # gold_df["is_outbreak_2019"] = (
+    #     gold_df["time_stamp"].dt.year == 2019
+    # )
     gold_df["is_covid_period"] = gold_df["time_stamp"].between(
         "2020-03-01", "2021-12-31"
     )
@@ -136,13 +149,21 @@ def run_training_pipeline(
     )
 
     # ---- Final Training on Full Data ----
-    engine_cls = ModelRegistry.get_model(champion)
-
-    # We use 'champion_engine' consistently here
     if champion == "lightgbm":
-        champion_engine = engine_cls(config, eval_summary["best_params"])
+
+        engine_cls = ModelRegistry.get_model("lightgbm")
+
+        champion_engine = engine_cls(
+            config,
+            eval_summary["best_params"],
+        )
+
     else:
-        champion_engine = engine_cls(config)
+
+        champion_engine = StatisticalEngine(
+            config=config,
+            model_name=champion,
+        )
 
     champion_engine.fit(nixtla_df)
 
@@ -154,8 +175,8 @@ def run_training_pipeline(
     # FIX: Use 'champion_engine' and pull metrics from 'eval_summary'
     save_champion_model(
         engine=champion_engine,
-        metrics=eval_summary["scores"][champion],
-        path=model_path
+        eval_summary=eval_summary,
+        path=model_path,
     )
 
     return champion_engine, eval_summary

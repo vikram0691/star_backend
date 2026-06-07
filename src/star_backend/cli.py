@@ -9,6 +9,9 @@ from star_backend.logging_conf import configure_logging
 from star_backend.config import get_settings, ForecastConfig
 from star_backend.pipeline import process_forecast
 
+from star_backend.experiments.ablation import run_ablation_study
+from star_backend.pipeline import build_gold_dataset
+
 
 app = typer.Typer(add_completion=False)
 logger = structlog.get_logger()
@@ -68,3 +71,52 @@ def run(
         raise typer.Exit(code=1)
 
     logger.info(f"Data files loaded successfully. Output will be saved to {output_dir}")
+
+
+
+@app.command()
+def ablation(
+    clinical_file: Annotated[
+        Optional[Path],
+        typer.Option(
+            "--clinical-file",
+            "-cf",
+            help="Path to clinical dataset.",
+        ),
+    ] = None,
+    weather_file: Annotated[
+        Optional[Path],
+        typer.Option(
+            "--weather-file",
+            "-wf",
+            help="Path to weather dataset.",
+        ),
+    ] = None,
+):
+    """
+    Run feature ablation experiments.
+    """
+
+    settings = get_settings()
+    config = ForecastConfig()
+
+    clinical_file = clinical_file or settings.clinical_file
+    weather_file = weather_file or settings.weather_file
+
+    gold_df = build_gold_dataset(
+        clinical_path=clinical_file,
+        weather_path=weather_file,
+    )
+
+    results = run_ablation_study(
+        gold_df=gold_df,
+        config=config,
+    )
+
+    typer.echo(
+        json.dumps(
+            results,
+            indent=2,
+            default=str,
+        )
+    )

@@ -35,9 +35,9 @@ def create_prediction_payload(weather_path: Path, horizon: int) -> pd.DataFrame:
     gold_df = weather_df.copy()
     gold_df["case_count"] = 0.0 
 
-    gold_df["is_outbreak_2019"] = (
-        gold_df["time_stamp"].dt.year == 2019
-    )
+    # gold_df["is_outbreak_2019"] = (
+    #     gold_df["time_stamp"].dt.year == 2019
+    # )
     gold_df["is_covid_period"] = gold_df["time_stamp"].between(
         "2020-03-01", "2021-12-31"
     )

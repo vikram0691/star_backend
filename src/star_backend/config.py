@@ -10,9 +10,9 @@ class TuningConfig(BaseModel):
     Configuration for hyperparameter tuning.
     """
 
-    enabled: bool = False
-    n_trials: int = 20
-    cv_folds: int = 3
+    enabled: bool = True
+    n_trials: int = 30
+    cv_folds: int = 12
 
 
 class ForecastConfig(BaseModel):
@@ -34,7 +34,7 @@ class ForecastConfig(BaseModel):
 
     # ---- Temporal setup ----
     freq: str = "MS"
-    horizon: int = 6
+    horizon: int = 1
 
     season_length: int = Field(
         default=12,
@@ -42,11 +42,12 @@ class ForecastConfig(BaseModel):
     )
 
     # ---- Feature design ----
-    lags: List[int] = Field(default_factory=lambda: [1, 2, 3, 12])
+    lags: List[int] = Field(default_factory=lambda: [1, 12])
 
     lag_transforms: Dict[int, List[str]] = Field(
         default_factory=lambda: {
             1: ["rolling_mean_3"],
+            12: ["rolling_mean_3"]
         }
     )
 

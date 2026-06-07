@@ -106,6 +106,11 @@ class MLEngine(Forecaster):
         return self.mlf.predict(h=horizon, X_df=X_df)
 
     def cross_validate(self, df: pd.DataFrame, horizon: int, n_windows: int) -> dict[str, float]:
+
+        logger.info(
+            "cross_validating_ml_engine",
+            params=self.params,
+        )        
         mlf_cv = self._init_mlf()
         cv_res = mlf_cv.cross_validation(
             df=df, h=horizon, n_windows=n_windows,
@@ -114,6 +119,16 @@ class MLEngine(Forecaster):
             static_features=[]
         )
         
+        logger.info(
+            "ml_cv_rows",
+            rows=len(cv_res),
+        )
+
+        logger.info(
+            "ml_cv_head",
+            sample=cv_res.head().to_dict(orient="records"),
+        )
+
         y_true = cv_res["y"].astype(float)
         y_pred = cv_res["LGBMRegressor"].astype(float)
         

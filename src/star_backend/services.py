@@ -21,7 +21,7 @@ def prepare_inference_payload(weather_path: Path) -> pd.DataFrame:
     df["case_count"] = 0.0 
     
     # Apply historical domain flags
-    df["is_outbreak_2019"] = (df["time_stamp"].dt.year == 2019)
+    # df["is_outbreak_2019"] = (df["time_stamp"].dt.year == 2019)
     df["is_covid_period"] = df["time_stamp"].between("2020-03-01", "2021-12-31")
 
     # Feature Engineering

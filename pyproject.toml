@@ -43,6 +43,7 @@ dependencies = [
     "openmeteo-requests>=1.7.5",
     "requests-cache>=1.2.1",
     "retry-requests>=2.0.0",
+    "matplotlib>=3.9.4",
 ]
 
 [project.scripts]

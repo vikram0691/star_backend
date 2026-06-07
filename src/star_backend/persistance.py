@@ -18,7 +18,9 @@ _log1p_transformer = FunctionTransformer(
 
 
 def save_champion_model(
-    engine: Forecaster, metrics: Dict[str, float], path: Path
+    engine: Forecaster, 
+    eval_summary: Dict[str, Any], 
+    path: Path
 ) -> None:
     """
     Saves the fitted engine and its performance metadata to a joblib file.
@@ -35,21 +37,31 @@ def save_champion_model(
         # Build the artifact payload
         artifact = {
             "engine": engine,
-            "metrics": metrics,
+            "champion": eval_summary["best_model"],
+            "champion_metrics":
+                eval_summary["scores"][
+                    eval_summary["best_model"]
+                ],
+            "all_scores":
+                eval_summary["scores"],
+            "best_params":
+                eval_summary["best_params"],
             "metadata": {
-                "framework": "nixtla-lightgbm",
+                "framework": "star_backend",
                 "version": "1.0.0",
-                "sample_size": 60,  # Based on your current dataset
             },
         }
 
         joblib.dump(artifact, path)
 
+        champion_metrics = artifact["champion_metrics"]
+
         logger.info(
             "model_persistence_success",
             path=str(path),
-            rmse=f"{metrics['rmse']:.4f}",
-            r2=f"{metrics['r2']:.4f}",
+            champion=artifact["champion"],
+            rmse=f"{champion_metrics['rmse']:.4f}",
+            r2=f"{champion_metrics['r2']:.4f}",
         )
     except Exception as e:
         logger.error("model_persistence_failed", error=str(e))

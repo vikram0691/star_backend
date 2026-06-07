@@ -18,7 +18,7 @@ class ObservationBase(BaseModel):
     
     wind_speed_kmph: float = Field(ge = 0, description="Monthly average wind speed measured in kilometers per hour (km/h).")
 
-    is_outbreak_2019: bool = Field(description="Binary flag (True/False) indicating if the observation falls within the documented 2019 scrub typhus outbreak period.")
+    # is_outbreak_2019: bool = Field(description="Binary flag (True/False) indicating if the observation falls within the documented 2019 scrub typhus outbreak period.")
     is_covid_period: bool = Field(description="Binary flag (True/False) identifying data points during the COVID-19 pandemic, accounting for potential healthcare reporting bias.")
 
     @field_validator('maximum_humidity', "atm_max_temp", "soil_max_temp")

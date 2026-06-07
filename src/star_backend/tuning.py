@@ -1,6 +1,5 @@
 import optuna
 import structlog
-import structlog
 import pandas as pd
 import numpy as np
 from mlforecast import MLForecast
@@ -65,12 +64,23 @@ class HyperparameterTuner:
             static_features=[]
         )
 
+        logger.info(
+            "optuna_cv_rows",
+            rows=len(cv_results),
+        )
+
+        logger.info(
+            "optuna_cv_head",
+            sample=cv_results.head().to_dict(orient="records"),
+        )
+
+
         # Calculate RMSE on the log-transformed scale
         # SOTA Note: Optimizing on the log scale is more stable for count data
         rmse = root_mean_squared_error(
             cv_results["y"], 
             cv_results["LGBMRegressor"], 
-            squared=False
+            # squared=False
         )
         return rmse
 
@@ -86,7 +96,14 @@ class HyperparameterTuner:
             folds=self.config.tuning.cv_folds
         )
 
-        study = optuna.create_study(direction="minimize")
+        sampler = optuna.samplers.TPESampler(
+            seed=42
+        )
+
+        study = optuna.create_study(
+            direction="minimize",
+            sampler=sampler,
+        )
         study.optimize(self.objective, n_trials=self.config.tuning.n_trials)
 
         logger.info(
@@ -95,4 +112,8 @@ class HyperparameterTuner:
             best_params=study.best_params
         )
         
-        return study.best_params
+        #return study.best_params
+        return {
+            **self.config.lgbm_params,  # Base params from config
+            **study.best_params,        # Overwrite with tuned params
+        }
