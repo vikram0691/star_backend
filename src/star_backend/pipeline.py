@@ -25,6 +25,11 @@ import star_backend.models.ml
 import star_backend.models.statistical
 from star_backend.evaluation import evaluate_models
 
+from star_backend.reporting.artifacts import (
+    save_dataframe,
+    save_json,
+)
+
 logger = structlog.get_logger()
 
 def validate_observations(df: pd.DataFrame) -> pd.DataFrame:
@@ -110,6 +115,11 @@ def build_gold_dataset(
     # Derived features come AFTER validation
     gold_df = generate_cyclical_features(gold_df)
 
+    save_dataframe(
+        gold_df,
+        "gold_dataset.csv",
+    )
+
     return gold_df
 
 def run_training_pipeline(
@@ -140,6 +150,11 @@ def run_training_pipeline(
     champion, eval_summary = evaluate_models(
         nixtla_df=nixtla_df,
         config=config,
+    )
+
+    save_json(
+        eval_summary,
+        "model_evaluation.json",
     )
 
     logger.info(

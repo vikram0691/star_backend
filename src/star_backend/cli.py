@@ -12,6 +12,21 @@ from star_backend.pipeline import process_forecast
 from star_backend.experiments.ablation import run_ablation_study
 from star_backend.pipeline import build_gold_dataset
 
+from star_backend.reporting.artifacts import (
+    save_json,
+    load_json,
+)
+
+
+from star_backend.experiments.feature_sets import (
+    MAIN_ABLATIONS,
+    WEATHER_ABLATIONS,
+)
+
+from star_backend.experiments.temporal_ablation import (
+    run_temporal_ablation,
+)
+
 
 app = typer.Typer(add_completion=False)
 logger = structlog.get_logger()
@@ -108,14 +123,73 @@ def ablation(
         weather_path=weather_file,
     )
 
-    results = run_ablation_study(
+    evaluation = load_json(
+        "model_evaluation.json"
+    )
+
+    # LOAD BEST PARAMS FROM TRAINING RUN
+    evaluation = load_json(
+        "model_evaluation.json"
+    )
+
+    if evaluation["best_model"] != "lightgbm":
+        raise ValueError(
+            "Ablation studies require a LightGBM champion model."
+        )
+
+    best_params = evaluation["best_params"]
+
+    if best_params is None:
+        raise ValueError(
+            "No LightGBM best_params found. "
+            "Run training first."
+        )
+
+    main_results = run_ablation_study(
         gold_df=gold_df,
         config=config,
+        feature_sets=MAIN_ABLATIONS,
+        best_params=best_params,
+    )
+
+    weather_results = run_ablation_study(
+        gold_df=gold_df,
+        config=config,
+        feature_sets=WEATHER_ABLATIONS,
+        best_params=best_params,
+    )
+
+    temporal_results = run_temporal_ablation(
+        gold_df=gold_df,
+        config=config,
+        best_params=best_params,
+    )
+    
+    save_json(
+        main_results,
+        "ablation_results.json",
+    )
+
+    save_json(
+        weather_results,
+        "weather_ablation.json",
+    )
+
+    save_json(
+        temporal_results,
+        "temporal_experiment.json",
     )
 
     typer.echo(
         json.dumps(
-            results,
+            {
+                "main_ablations":
+                    main_results,
+                "weather_ablations":
+                    weather_results,
+                "temporal_ablations":
+                    temporal_results,
+            },
             indent=2,
             default=str,
         )

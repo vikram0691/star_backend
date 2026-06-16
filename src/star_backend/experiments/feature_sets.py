@@ -11,10 +11,13 @@ IMPORTANT:
 These are automatically added by the ablation runner.
 """
 
-FEATURE_SETS = {
-    # --------------------------------------------------
-    # Full production model
-    # --------------------------------------------------
+# ==========================================================
+# TABLE 2 / FIGURE 4
+# Main scientific ablations
+# ==========================================================
+
+MAIN_ABLATIONS = {
+
     "full": [
         "rain_fall",
         "evaporation",
@@ -30,20 +33,12 @@ FEATURE_SETS = {
         "is_covid_period",
     ],
 
-    # --------------------------------------------------
-    # Remove all weather
-    # Tests whether weather actually helps
-    # --------------------------------------------------
     "no_weather": [
         "sin_month",
         "cos_month",
         "is_covid_period",
     ],
 
-    # --------------------------------------------------
-    # Remove seasonality encodings
-    # Tests whether explicit seasonal features help
-    # --------------------------------------------------
     "no_seasonality": [
         "rain_fall",
         "evaporation",
@@ -57,10 +52,6 @@ FEATURE_SETS = {
         "is_covid_period",
     ],
 
-    # --------------------------------------------------
-    # Remove covid indicator
-    # Tests whether pandemic-era information matters
-    # --------------------------------------------------
     "no_covid": [
         "rain_fall",
         "evaporation",
@@ -75,10 +66,6 @@ FEATURE_SETS = {
         "cos_month",
     ],
 
-    # --------------------------------------------------
-    # Weather only
-    # No seasonality encoding
-    # --------------------------------------------------
     "weather_only": [
         "rain_fall",
         "evaporation",
@@ -91,26 +78,25 @@ FEATURE_SETS = {
         "wind_speed_kmph",
     ],
 
-    # --------------------------------------------------
-    # Seasonality only
-    # No weather
-    # --------------------------------------------------
     "seasonality_only": [
         "sin_month",
         "cos_month",
     ],
+}
 
-    # --------------------------------------------------
-    # Humidity only
-    # --------------------------------------------------
+
+# ==========================================================
+# TABLE 3 / FIGURE 5
+# Weather decomposition
+# ==========================================================
+
+WEATHER_ABLATIONS = {
+
     "humidity_only": [
         "minimum_humidity",
         "maximum_humidity",
     ],
 
-    # --------------------------------------------------
-    # Temperature only
-    # --------------------------------------------------
     "temperature_only": [
         "atm_min_temp",
         "atm_max_temp",
@@ -118,23 +104,14 @@ FEATURE_SETS = {
         "soil_max_temp",
     ],
 
-    # --------------------------------------------------
-    # Rainfall only
-    # --------------------------------------------------
     "rainfall_only": [
         "rain_fall",
     ],
 
-    # --------------------------------------------------
-    # Wind only
-    # --------------------------------------------------
     "wind_only": [
         "wind_speed_kmph",
     ],
 
-    # --------------------------------------------------
-    # Humidity + Temperature
-    # --------------------------------------------------
     "humidity_temperature": [
         "minimum_humidity",
         "maximum_humidity",

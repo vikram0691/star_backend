@@ -7,7 +7,10 @@ import structlog
 import copy
 
 from star_backend.evaluation import evaluate_models
-from star_backend.experiments.feature_sets import FEATURE_SETS
+from star_backend.experiments.feature_sets import (
+    MAIN_ABLATIONS,
+    WEATHER_ABLATIONS,
+)
 
 logger = structlog.get_logger()
 
@@ -15,6 +18,8 @@ logger = structlog.get_logger()
 def run_ablation_study(
     gold_df: pd.DataFrame,
     config,
+    feature_sets,
+    best_params,
 ) -> Dict[str, Any]:
     """
     Runs feature ablation experiments.
@@ -41,14 +46,16 @@ def run_ablation_study(
     ablation_config = copy.deepcopy(config)
     ablation_config.tuning.enabled = False
 
+    ablation_config.lgbm_params = best_params
+    
     results: Dict[str, Any] = {}
 
     logger.info(
         "starting_ablation_study",
-        experiments=list(FEATURE_SETS.keys()),
+        experiments=list(feature_sets.keys()),
     )
 
-    for feature_set_name, feature_columns in FEATURE_SETS.items():
+    for feature_set_name, feature_columns in feature_sets.items():
 
         logger.info(
             "running_ablation_experiment",

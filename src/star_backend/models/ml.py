@@ -16,6 +16,10 @@ from star_backend.models.base import Forecaster, ModelRegistry
 from star_backend.features import build_lag_transforms
 from star_backend.exceptions import ModelTrainingError, InferenceError
 
+from star_backend.reporting.artifacts import (
+    save_dataframe,
+)
+
 logger = structlog.get_logger()
 
 _log1p_transformer = FunctionTransformer(
@@ -118,7 +122,12 @@ class MLEngine(Forecaster):
             time_col="ds", target_col="y",
             static_features=[]
         )
-        
+
+        save_dataframe(
+            cv_res,
+            "lightgbm_cv_predictions.csv",
+        )
+
         logger.info(
             "ml_cv_rows",
             rows=len(cv_res),
