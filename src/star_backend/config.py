@@ -4,14 +4,16 @@ from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 
+
 class TuningConfig(BaseModel):
     """
     Configuration for hyperparameter tuning.
     """
 
-    enabled: bool = False
-    n_trials: int = 20
-    cv_folds: int = 3
+    enabled: bool = True
+    n_trials: int = 30
+    cv_folds: int = 12
+
 
 class ForecastConfig(BaseModel):
     """
@@ -25,16 +27,27 @@ class ForecastConfig(BaseModel):
         description="Forecasting engine to use",
     )
 
+    n_jobs: int = Field(
+        default=16,
+        description="Number of parallel jobs for model training",
+    )
+
     # ---- Temporal setup ----
     freq: str = "MS"
-    horizon: int = 6
+    horizon: int = 1
+
+    season_length: int = Field(
+        default=12,
+        description="Seasonal periodicity (12 for monthly epidemiological data)",
+    )
 
     # ---- Feature design ----
-    lags: List[int] = Field(default_factory=lambda: [1, 2, 3, 12])
+    lags: List[int] = Field(default_factory=lambda: [1, 12])
 
     lag_transforms: Dict[int, List[str]] = Field(
         default_factory=lambda: {
             1: ["rolling_mean_3"],
+            12: ["rolling_mean_3"]
         }
     )
 
@@ -53,9 +66,7 @@ class ForecastConfig(BaseModel):
     # ---- Tuning ----
     tuning: TuningConfig = Field(default_factory=TuningConfig)
 
-class Config:
-        env_prefix = "ST_" # Looks for ST_MODEL_TYPE in .env
-        
+
 class Settings(BaseSettings):
     app_name: str = "Star Backend"
     environment: str = "development"
@@ -67,10 +78,15 @@ class Settings(BaseSettings):
     # data file path
     clinical_file: Path = Path("data/raw/ST_CLINICAL.xlsx")
     weather_file: Path = Path("data/raw/ST_WEATHER.xlsx")
-    output_dir: Path = Path("data/processed/")
-    
+    future_weather_file: Path = Path("data/raw/FUTURE_WEATHER_DATA.xlsx")
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    output_dir: Path = Path("data/processed/")
+    model_file: Path = Path("model_artifacts/champion_model.joblib")
+
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", env_prefix="ST_"
+    )
+
 
 @lru_cache()
 def get_settings() -> Settings:
